@@ -1,9 +1,22 @@
 import 'dotenv/config';
 import { WebSocketServer, WebSocket } from 'ws';
 import type { RawData } from 'ws';
-import type { CreateGameData, JoinGameData, RegData, WSMessage } from './types.js';
+import type {
+  AnswerData,
+  CreateGameData,
+  JoinGameData,
+  RegData,
+  StartGameData,
+  WSMessage,
+} from './types.js';
 import { handleReg, detachRegSocket, getUserIdForSocket } from './reg.js';
-import { handleCreateGame, handleGameDisconnect, handleJoinGame } from './game.js';
+import {
+  handleAnswer,
+  handleCreateGame,
+  handleGameDisconnect,
+  handleJoinGame,
+  handleStartGame,
+} from './game.js';
 import { sendJson } from './wsSend.js';
 
 const PORT = Number.parseInt(process.env.PORT ?? '3000', 10);
@@ -49,6 +62,16 @@ wss.on('connection', (ws: WebSocket) => {
 
     if (msg.type === 'join_game') {
       handleJoinGame(ws, userId, msg.data as JoinGameData);
+      return;
+    }
+
+    if (msg.type === 'start_game') {
+      handleStartGame(ws, userId, msg.data as StartGameData);
+      return;
+    }
+
+    if (msg.type === 'answer') {
+      handleAnswer(ws, userId, msg.data as AnswerData);
       return;
     }
 
