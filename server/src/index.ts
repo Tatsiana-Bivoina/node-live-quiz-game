@@ -1,8 +1,9 @@
 import 'dotenv/config';
 import { WebSocketServer, WebSocket } from 'ws';
 import type { RawData } from 'ws';
-import type { RegData, WSMessage } from './types.js';
-import { handleReg, detachRegSocket } from './reg.js';
+import type { CreateGameData, JoinGameData, RegData, WSMessage } from './types.js';
+import { handleReg, detachRegSocket, getUserIdForSocket } from './reg.js';
+import { handleCreateGame, handleGameDisconnect, handleJoinGame } from './game.js';
 import { sendJson } from './wsSend.js';
 
 const PORT = Number.parseInt(process.env.PORT ?? '3000', 10);
@@ -35,10 +36,28 @@ wss.on('connection', (ws: WebSocket) => {
       return;
     }
 
-    sendJson(ws, 'error', { message: 'Register first' });
+    const userId = getUserIdForSocket(ws);
+    if (!userId) {
+      sendJson(ws, 'error', { message: 'Register first' });
+      return;
+    }
+
+    if (msg.type === 'create_game') {
+      handleCreateGame(ws, userId, msg.data as CreateGameData);
+      return;
+    }
+
+    if (msg.type === 'join_game') {
+      handleJoinGame(ws, userId, msg.data as JoinGameData);
+      return;
+    }
+
+    sendJson(ws, 'error', { message: 'Unknown command' });
   });
 
   ws.on('close', () => {
+    const userId = getUserIdForSocket(ws);
+    if (userId) handleGameDisconnect(userId, ws);
     detachRegSocket(ws);
   });
 });

@@ -73,6 +73,14 @@ export function handleReg(ws: WebSocket, data: RegData): void {
   });
 }
 
+export function getUserIdForSocket(ws: WebSocket): string | undefined {
+  return socketUserId.get(ws);
+}
+
+export function getUserById(id: string): User | undefined {
+  return usersById.get(id);
+}
+
 export function detachRegSocket(ws: WebSocket): void {
   const userId = socketUserId.get(ws);
   if (userId) detachSocketFromUser(ws, userId);
